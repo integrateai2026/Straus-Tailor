@@ -1,6 +1,7 @@
 require('dotenv').config()
 const net = require('net')
 const { createClient } = require('@supabase/supabase-js')
+const { headerLogo } = require('./logo')
 
 // ── Config ────────────────────────────────────────────────────────────────────
 const SUPABASE_URL      = process.env.SUPABASE_URL
@@ -78,9 +79,7 @@ function buildReceipt(order) {
     CMD.center,
 
     // ── Header ────────────────────────────────────────────────────────────
-    CMD.boldOn, CMD.tallOn,
-    t('Straus Tailor Shop'),
-    CMD.tallOff, CMD.boldOff,
+    headerLogo,
     CMD.smallOn,
     t('1326 25th St S  Fargo, ND 58103'),
     t('(701) 715-5944'),
