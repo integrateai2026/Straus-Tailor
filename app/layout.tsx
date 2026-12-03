@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     default: 'Straus Tailor Shop — Tailoring & Alterations in Fargo, ND',
     template: '%s | Straus Tailor Shop',
   },
-  description: 'Expert tailoring, alterations & repairs in Fargo, ND. Suits, dresses, hems, zippers, and more. Walk-ins welcome — no appointment needed. Call (701) 929-8262.',
+  description: 'Expert tailoring, alterations & repairs in Fargo, ND. Suits, dresses, hems, zippers, and more. Walk-ins welcome — no appointment needed. Call (701) 715-5944.',
   keywords: [
     'tailor Fargo ND', 'alterations Fargo', 'tailoring Fargo North Dakota',
     'suit alterations Fargo', 'dress alterations Fargo', 'hem pants Fargo',
@@ -48,7 +48,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Straus Tailor Shop — Tailoring & Alterations in Fargo, ND',
-    description: 'Expert tailoring, alterations & repairs in Fargo, ND. Walk-ins welcome. (701) 929-8262.',
+    description: 'Expert tailoring, alterations & repairs in Fargo, ND. Walk-ins welcome. (701) 715-5944.',
     images: ['/opengraph-image'],
   },
   alternates: {
@@ -73,7 +73,7 @@ const localBusinessSchema = {
   name: 'Straus Tailor Shop',
   description: 'Expert tailoring, alterations and repairs in Fargo, ND. Walk-ins welcome.',
   url: 'https://straustailor.com',
-  telephone: '+17019298262',
+  telephone: '+17017155944',
   address: {
     '@type': 'PostalAddress',
     streetAddress: '1326 25th St S Suite B',

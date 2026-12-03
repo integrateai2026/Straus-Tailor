@@ -60,7 +60,7 @@ export default function TermsPage() {
           <p style={para}>We operate the website <a href="https://www.straustailor.com" style={link}>https://www.straustailor.com</a>, as well as any related services, forms, communication channels, and business services that refer or link to these Terms and Conditions ("Legal Terms" or "Terms").</p>
           <p style={para}>You can contact us by:</p>
           <div style={contactBox}>
-            <div>Phone: <a href="tel:+17019298262" style={link}>701-929-8262</a></div>
+            <div>Phone: <a href="tel:+17017155944" style={link}>701-715-5944</a></div>
             <div>Email: <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a></div>
             <div>Mail: 1326 25th Street South, Fargo, ND 58103, United States</div>
           </div>
@@ -138,7 +138,7 @@ export default function TermsPage() {
           <p style={para}>You may opt out of SMS messages at any time by replying <strong>STOP</strong> to any SMS message from Straus Tailor Shop. After you reply STOP, you may receive one final confirmation message. After that, you will no longer receive SMS messages unless you opt in again.</p>
           <p style={para}>For help, reply <strong>HELP</strong> to any SMS message, or contact us directly:</p>
           <div style={contactBox}>
-            <div>Phone: <a href="tel:+17019298262" style={link}>701-929-8262</a></div>
+            <div>Phone: <a href="tel:+17017155944" style={link}>701-715-5944</a></div>
             <div>Email: <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a></div>
           </div>
         </Section>
@@ -252,7 +252,7 @@ export default function TermsPage() {
           <p style={para}>If a dispute arises between you and Straus Tailor Shop, you agree to first contact us and attempt to resolve the issue informally:</p>
           <div style={contactBox}>
             <div>Email: <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a></div>
-            <div>Phone: <a href="tel:+17019298262" style={link}>701-929-8262</a></div>
+            <div>Phone: <a href="tel:+17017155944" style={link}>701-715-5944</a></div>
             <div>Mail: 1326 25th Street South, Fargo, ND 58103, United States</div>
           </div>
           <p style={para}>If the dispute cannot be resolved informally, it may be handled in accordance with applicable law in the appropriate courts located in North Dakota.</p>
@@ -278,7 +278,7 @@ export default function TermsPage() {
           <div style={contactBox}>
             <div style={{ fontWeight: 600 }}>Straus Tailor Shop — Pabitra Khadka</div>
             <div>1326 25th Street South, Fargo, ND 58103, United States</div>
-            <div>Phone: <a href="tel:+17019298262" style={link}>701-929-8262</a></div>
+            <div>Phone: <a href="tel:+17017155944" style={link}>701-715-5944</a></div>
             <div>Email: <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a></div>
             <div>Website: <a href="https://www.straustailor.com" style={link}>https://www.straustailor.com</a></div>
           </div>

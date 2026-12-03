@@ -82,7 +82,7 @@ export default async function Image() {
           fontFamily: 'sans-serif',
           marginTop: 10,
         }}>
-          Fargo, North Dakota  ·  (701) 929-8262
+          Fargo, North Dakota  ·  (701) 715-5944
         </span>
       </div>
     ),

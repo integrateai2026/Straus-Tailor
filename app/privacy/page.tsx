@@ -68,7 +68,7 @@ export default function PrivacyPage() {
         <p style={para}>If you still have any questions or concerns, please contact us at:</p>
         <div style={contactBox}>
           <div>Email: <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a></div>
-          <div>Phone: <a href="tel:+17019298262" style={link}>701-929-8262</a></div>
+          <div>Phone: <a href="tel:+17017155944" style={link}>701-715-5944</a></div>
           <div>Address: 1326 25th Street South, Fargo, ND 58103, United States</div>
         </div>
 
@@ -82,7 +82,7 @@ export default function PrivacyPage() {
             ['How do we use your information?', 'We use your information to provide tailoring services, manage orders, schedule appointments or fittings, respond to questions, send service updates, send SMS messages if you opt in, request reviews, improve our services, and comply with legal obligations.'],
             ['Do we send SMS/text messages?', 'Yes, if you opt in. SMS messages may include appointment reminders, order updates, pickup notifications, missed-call follow-ups, service questions, customer support, and review requests.'],
             ['Do we share mobile information?', 'No mobile information, SMS opt-in data, or SMS consent information will be sold, rented, or shared with third parties or affiliates for marketing or promotional purposes.'],
-            ['How can you opt out of SMS messages?', 'You can reply STOP at any time to opt out. For help, reply HELP or contact us at Straustailorshop@gmail.com or 701-929-8262.'],
+            ['How can you opt out of SMS messages?', 'You can reply STOP at any time to opt out. For help, reply HELP or contact us at Straustailorshop@gmail.com or 701-715-5944.'],
           ].map(([q, a]) => (
             <div key={q as string} style={{ marginBottom: 18 }}>
               <div style={{ fontWeight: 600, fontSize: 14, color: NK, marginBottom: 4 }}>{q}</div>
@@ -153,7 +153,7 @@ export default function PrivacyPage() {
           <p style={para}>If you opt in to receive SMS/text messages from Straus Tailor Shop, we may send text messages related to:</p>
           <ul style={list}>{['Appointment reminders','Fitting reminders','Order updates','Pickup notifications','Missed-call follow-ups','Service questions','Customer support','Review requests','Other updates related to your service with Straus Tailor Shop'].map(i => <li key={i} style={li}>{i}</li>)}</ul>
           <p style={para}>Message frequency may vary depending on your interaction with us. Message and data rates may apply.</p>
-          <p style={para}>You may opt out of SMS messages at any time by replying <strong>STOP</strong>. For help, reply <strong>HELP</strong> or contact us at <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a> or <a href="tel:+17019298262" style={link}>701-929-8262</a>.</p>
+          <p style={para}>You may opt out of SMS messages at any time by replying <strong>STOP</strong>. For help, reply <strong>HELP</strong> or contact us at <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a> or <a href="tel:+17017155944" style={link}>701-715-5944</a>.</p>
           <p style={para}>Consent to receive SMS messages is not a condition of purchasing goods or services from Straus Tailor Shop.</p>
           <p style={para}>After you reply STOP, you may receive one final message confirming that you have been unsubscribed. After that, you will no longer receive SMS messages from us unless you opt in again.</p>
         </Section>
@@ -196,7 +196,7 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="9. DO WE COLLECT INFORMATION FROM MINORS?">
-          <p style={para}>Our Services are not directed to children under 13 years old. We do not knowingly collect, solicit, or process personal information from children under 13. If you believe we may have collected information from a child under 13, please contact us at <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a> or <a href="tel:+17019298262" style={link}>701-929-8262</a>.</p>
+          <p style={para}>Our Services are not directed to children under 13 years old. We do not knowingly collect, solicit, or process personal information from children under 13. If you believe we may have collected information from a child under 13, please contact us at <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a> or <a href="tel:+17017155944" style={link}>701-715-5944</a>.</p>
         </Section>
 
         <Section title="10. WHAT ARE YOUR PRIVACY RIGHTS?">
@@ -210,7 +210,7 @@ export default function PrivacyPage() {
             'Opt out of SMS messages by replying STOP',
             'Request information about how we collect, use, and share personal information',
           ].map(i => <li key={i} style={li}>{i}</li>)}</ul>
-          <p style={para}>To exercise your privacy rights, contact us at <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a> or <a href="tel:+17019298262" style={link}>701-929-8262</a>.</p>
+          <p style={para}>To exercise your privacy rights, contact us at <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a> or <a href="tel:+17017155944" style={link}>701-715-5944</a>.</p>
           <p style={para}>Withdrawing consent does not affect the lawfulness of processing before consent was withdrawn. For SMS messages, you can withdraw consent by replying STOP.</p>
         </Section>
 
@@ -221,7 +221,7 @@ export default function PrivacyPage() {
         <Section title="12. UNITED STATES PRIVACY RIGHTS">
           <p style={para}>If you are a resident of certain U.S. states, you may have specific rights regarding your personal information, including the right to know, access, correct, delete, and obtain a copy of your personal information, and the right to opt out of targeted advertising or sale of personal information.</p>
           <p style={para}>We do not sell personal information. We do not sell, rent, or share mobile phone numbers, SMS opt-in data, or SMS consent information with third parties or affiliates for marketing or promotional purposes.</p>
-          <p style={para}>To exercise your privacy rights, contact us at <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a> or <a href="tel:+17019298262" style={link}>701-929-8262</a>.</p>
+          <p style={para}>To exercise your privacy rights, contact us at <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a> or <a href="tel:+17017155944" style={link}>701-715-5944</a>.</p>
         </Section>
 
         <Section title="13. DO WE MAKE UPDATES TO THIS NOTICE?">
@@ -234,13 +234,13 @@ export default function PrivacyPage() {
             <div style={{ fontWeight: 600 }}>Straus Tailor Shop — Pabitra Khadka</div>
             <div>1326 25th Street South, Fargo, ND 58103, United States</div>
             <div>Email: <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a></div>
-            <div>Phone: <a href="tel:+17019298262" style={link}>701-929-8262</a></div>
+            <div>Phone: <a href="tel:+17017155944" style={link}>701-715-5944</a></div>
             <div>Website: <a href="https://www.straustailor.com" style={link}>https://www.straustailor.com</a></div>
           </div>
         </Section>
 
         <Section title="15. HOW CAN YOU REVIEW, UPDATE, OR DELETE THE DATA WE COLLECT FROM YOU?">
-          <p style={para}>Based on applicable laws, you may have the right to request access to the personal information we collect from you, request details about how we have processed it, correct inaccuracies, or request deletion of your personal information. To make such a request, contact us at <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a> or <a href="tel:+17019298262" style={link}>701-929-8262</a>.</p>
+          <p style={para}>Based on applicable laws, you may have the right to request access to the personal information we collect from you, request details about how we have processed it, correct inaccuracies, or request deletion of your personal information. To make such a request, contact us at <a href="mailto:Straustailorshop@gmail.com" style={link}>Straustailorshop@gmail.com</a> or <a href="tel:+17017155944" style={link}>701-715-5944</a>.</p>
         </Section>
 
         {/* Back link */}

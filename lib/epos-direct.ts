@@ -72,7 +72,7 @@ export function buildEPOSXml(order: Order): string {
       <text dh="false" dw="false"/>
       <text align="center">1326 25th St S Suite B${NL}</text>
       <text align="center">Fargo, ND 58103${NL}</text>
-      <text align="center">(701) 929-8262${NL}</text>
+      <text align="center">(701) 715-5944${NL}</text>
       <text align="center">${DIV1}</text>
       <text align="center">ORDER ID${NL}</text>
       <text align="center" dh="true" dw="true">${xmlEsc(order.id)}${NL}</text>

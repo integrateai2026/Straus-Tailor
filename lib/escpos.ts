@@ -73,7 +73,7 @@ export function buildReceipt(order: Order): Buffer {
   push(...CMD.BOLD_OFF)
   push(...line('1326 25th St S Suite B'))
   push(...line('Fargo, ND 58103'))
-  push(...line('(701) 929-8262'))
+  push(...line('(701) 715-5944'))
   push(...divider('='))
 
   // ── Order ID ─────────────────────────────────────────

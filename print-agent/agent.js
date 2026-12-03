@@ -83,7 +83,7 @@ function buildReceipt(order) {
     CMD.tallOff, CMD.boldOff,
     CMD.smallOn,
     t('1326 25th St S  Fargo, ND 58103'),
-    t('(701) 929-8262'),
+    t('(701) 715-5944'),
     CMD.smallOff,
 
     div('='),
