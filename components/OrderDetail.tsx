@@ -19,6 +19,8 @@ interface Props {
   onUpdate: (order: Order) => void
   theme?: Theme
   focusMessages?: boolean // scroll to the customer's texts on open (opened from a new-text alert)
+  alsoHere?: Order[]      // this customer's other orders still in the shop
+  onOpenOrder?: (order: Order) => void
 }
 
 function formatPhone(raw: string): string {
@@ -185,7 +187,7 @@ function TailorField({ value, theme, saving, onSave }: {
   )
 }
 
-export default function OrderDetail({ order: initialOrder, onBack, onUpdate, theme = 'dark', focusMessages = false }: Props) {
+export default function OrderDetail({ order: initialOrder, onBack, onUpdate, theme = 'dark', focusMessages = false, alsoHere = [], onOpenOrder }: Props) {
   const [order, setOrder] = useState(initialOrder)
   const [showSMS, setShowSMS] = useState(false)
   const [smsSentCount, setSmsSentCount] = useState(0) // reloads the conversation after a text goes out from here
@@ -532,6 +534,39 @@ export default function OrderDetail({ order: initialOrder, onBack, onUpdate, the
               </span>
             )}
           </div>
+
+          {/* The customer's other orders still in the shop — tap one to open it */}
+          {alsoHere.length > 0 && (
+            <div>
+              <p className={`text-[10px] uppercase tracking-[0.18em] font-medium mb-3 ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>
+                Also still here ({alsoHere.length})
+              </p>
+              <div className="space-y-2">
+                {alsoHere.map(o => (
+                  <button
+                    key={o.id}
+                    onClick={() => onOpenOrder?.(o)}
+                    className={`w-full flex items-center gap-3 h-12 px-3.5 rounded-xl border text-left transition-colors ${
+                      light
+                        ? 'bg-black/[0.02] border-black/[0.10] hover:bg-black/[0.05]'
+                        : 'bg-white/[0.03] border-white/[0.08] hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    <span className={`font-mono text-sm font-semibold shrink-0 ${light ? 'text-[#8B7355]' : 'text-[#C4A882]'}`}>{o.id}</span>
+                    <span className={`text-[11px] px-2.5 py-[3px] rounded-full border font-semibold shrink-0 ${STATUS_CONFIG[theme][o.status]?.badge}`}>
+                      {STATUS_CONFIG[theme][o.status]?.label}
+                    </span>
+                    <span className={`flex-1 min-w-0 truncate text-xs ${light ? 'text-[#6B6358]' : 'text-[#A3A3A3]'}`}>
+                      Due {formatDate(o.dueDate)}
+                    </span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke={light ? '#A89F94' : '#666'} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+                      <polyline points="9 18 15 12 9 6"/>
+                    </svg>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Actions */}
           <div>

@@ -542,6 +542,8 @@ export default function StaffDashboard({ onCustomerForm }: Props) {
               order={selected}
               theme={theme}
               focusMessages={focusMessages}
+              alsoHere={(stillHereByPhone.get(phoneDigits(selected.phone)) ?? []).filter(o => o.id !== selected.id)}
+              onOpenOrder={(o) => { setFocusMessages(false); setSelected(o) }}
               onBack={() => { animateRowsRef.current = true; setSelected(null); setFocusMessages(false); fetchOrders() }}
               onUpdate={(u) => { setAllOrders(p => p.map(o => o.id === u.id ? u : o)); setSelected(u) }}
             />
