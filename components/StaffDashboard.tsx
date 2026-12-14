@@ -117,6 +117,23 @@ export default function StaffDashboard({ onCustomerForm }: Props) {
     }
     return counts
   }, [threads])
+  // Other orders from the same customer that are still in the shop, for the "+N" row badge.
+  // Matched on the phone number, since names repeat. Picked-up orders have left, so they don't count.
+  const stillHereByPhone = useMemo(() => {
+    const byPhone = new Map<string, Order[]>()
+    for (const o of allOrders) {
+      if (o.pickedUp || o.status === 'completed') continue
+      const key = phoneDigits(o.phone)
+      if (key.length < 10) continue   // a blank or partial number would lump strangers together
+      const list = byPhone.get(key)
+      if (list) list.push(o)
+      else byPhone.set(key, [o])
+    }
+    // Oldest drop-off first, so the badge's note leads with the one that has waited longest
+    for (const list of byPhone.values()) list.sort((a, b) => (a.dropoffDate ?? '').localeCompare(b.dropoffDate ?? ''))
+    return byPhone
+  }, [allOrders])
+
   // Cap how many rows are in the DOM at once — search still covers ALL orders,
   // this only limits what's painted. Keeps tab switching fast forever.
   const PAGE_SIZE = 100
@@ -665,6 +682,7 @@ export default function StaffDashboard({ onCustomerForm }: Props) {
                   ? { ...getPickupInfo(order.pickedUpAt, today), overdue: false, color: light ? 'text-[#8A847C]' : 'text-[#8A8A8A]', bg: light ? 'bg-black/[0.04]' : 'bg-[#181818]', ring: '' }
                   : getDueInfo(order.dueDate, theme)
                 const unreadTexts = unreadByOrder.get(order.id) ?? 0
+                const alsoHere = (stillHereByPhone.get(phoneDigits(order.phone)) ?? []).filter(o => o.id !== order.id)
                 const activity = dayActivities?.get(order.id) // Today view only
                 return (
                   <button
@@ -692,6 +710,17 @@ export default function StaffDashboard({ onCustomerForm }: Props) {
                         <div className="flex items-baseline gap-2 min-w-0">
                           <p className={`text-[15px] font-semibold truncate leading-tight ${light ? 'text-[#1C1A18]' : 'text-white'}`}>{order.customerName}</p>
                           <span className={`text-[12px] font-mono font-semibold shrink-0 ${light ? 'text-[#8B7355]' : 'text-[#C4A882]'}`}>{order.id}</span>
+                          {alsoHere.length > 0 && (
+                            <span
+                              title={`${alsoHere.length} more ${alsoHere.length === 1 ? 'order' : 'orders'} still here: ${alsoHere.map(o => o.id).join(', ')}`}
+                              className="shrink-0 self-center inline-flex items-center h-[18px] px-1.5 rounded-full border text-[10px] font-bold"
+                              style={light
+                                ? { background: 'rgba(139,115,85,0.14)', color: '#6B5540', borderColor: 'rgba(139,115,85,0.35)' }
+                                : { background: 'rgba(196,168,130,0.14)', color: '#C4A882', borderColor: 'rgba(196,168,130,0.32)' }}
+                            >
+                              +{alsoHere.length}
+                            </span>
+                          )}
                           {unreadTexts > 0 && (
                             <span
                               title={`${unreadTexts} unread ${unreadTexts === 1 ? 'text' : 'texts'}`}
