@@ -127,3 +127,69 @@ export function periodRange(key: PeriodKey, now = new Date()): { from: string; t
   if (key === 'year')      return { from: `${year}-01-01`, to: `${year}-12-31`, label: String(year) }
   return { from: '', to: '', label: 'All time' }
 }
+
+/** The price on an order, or 0 when none was ever put in */
+function priceOf(o: Order): number {
+  return typeof o.totalAmount === 'number' && isFinite(o.totalAmount) ? o.totalAmount : 0
+}
+
+export interface UnpaidSummary {
+  owed: Order[]          // gone from the shop and never paid — the money actually out the door
+  waiting: Order[]       // still here, so payment is simply not due yet
+  owedAmount: number
+  waitingAmount: number
+  noPrice: number        // unpaid orders with no price on them at all
+}
+
+/**
+ * Unpaid orders in a period, by drop-off date.
+ * Split by whether the garment has left, because the two mean very different
+ * things: one is money owed, the other is just an order waiting to be collected.
+ */
+export function unpaidOrders(orders: Order[], from = '', to = ''): UnpaidSummary {
+  const out: UnpaidSummary = { owed: [], waiting: [], owedAmount: 0, waitingAmount: 0, noPrice: 0 }
+  for (const o of orders) {
+    if (o.paid) continue
+    const day = o.dropoffDate
+    if (!day || (from && day < from) || (to && day > to)) continue
+    if (typeof o.totalAmount !== 'number') out.noPrice++
+    if (o.pickedUp) { out.owed.push(o); out.owedAmount += priceOf(o) }
+    else { out.waiting.push(o); out.waitingAmount += priceOf(o) }
+  }
+  // Most recently gone first — the ones worth chasing are the freshest
+  out.owed.sort((a, b) => (b.pickedUpAt ?? '').localeCompare(a.pickedUpAt ?? ''))
+  out.waiting.sort((a, b) => (a.dropoffDate ?? '').localeCompare(b.dropoffDate ?? ''))
+  return out
+}
+
+export interface OverallSummary {
+  orders: number
+  amount: number
+  withTailor: number
+  withTailorAmount: number
+  withoutTailor: number
+  withoutTailorAmount: number
+  noPrice: number
+}
+
+/**
+ * Every order in a period, by drop-off date — the one date they all have —
+ * whether or not a tailor was ever recorded on it.
+ */
+export function overallTotals(orders: Order[], from = '', to = ''): OverallSummary {
+  const out: OverallSummary = {
+    orders: 0, amount: 0, withTailor: 0, withTailorAmount: 0,
+    withoutTailor: 0, withoutTailorAmount: 0, noPrice: 0,
+  }
+  for (const o of orders) {
+    const day = o.dropoffDate
+    if (!day || (from && day < from) || (to && day > to)) continue
+    const price = priceOf(o)
+    out.orders++
+    out.amount += price
+    if (typeof o.totalAmount !== 'number') out.noPrice++
+    if (o.tailors?.length) { out.withTailor++; out.withTailorAmount += price }
+    else { out.withoutTailor++; out.withoutTailorAmount += price }
+  }
+  return out
+}

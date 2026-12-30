@@ -817,7 +817,12 @@ export default function StaffDashboard({ onCustomerForm }: Props) {
       </div>
 
       {showSettings && (
-        <SettingsPanel orders={allOrders} theme={theme} onClose={() => setShowSettings(false)} />
+        <SettingsPanel
+          orders={allOrders}
+          theme={theme}
+          onClose={() => setShowSettings(false)}
+          onOpenOrder={(o) => { setShowSettings(false); setFocusMessages(false); setSelected(o) }}
+        />
       )}
 
       {showMessages && (

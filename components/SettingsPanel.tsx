@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, useEffect } from 'react'
 import gsap from 'gsap'
 import { Order } from '@/lib/types'
-import { DATE_BASIS, DateBasis, PeriodKey, periodRange, tailoredByDay, workByTailor } from '@/lib/tailorWork'
+import { DATE_BASIS, DateBasis, PeriodKey, overallTotals, periodRange, tailoredByDay, unpaidOrders, workByTailor } from '@/lib/tailorWork'
 import DateCalendar from './DateCalendar'
 
 type Theme = 'dark' | 'light'
@@ -12,7 +12,17 @@ interface Props {
   orders: Order[]
   theme: Theme
   onClose: () => void
+  onOpenOrder?: (order: Order) => void
 }
+
+/** Which of the three reports the panel is showing */
+type View = 'tailor' | 'unpaid' | 'all'
+
+const VIEWS: { key: View; label: string; title: string }[] = [
+  { key: 'tailor', label: 'By tailor', title: 'Work by tailor' },
+  { key: 'unpaid', label: 'Unpaid',    title: 'Unpaid' },
+  { key: 'all',    label: 'Everything', title: 'Every order' },
+]
 
 const PERIODS: { key: PeriodKey; label: string }[] = [
   { key: 'month',     label: 'This month' },
@@ -22,6 +32,23 @@ const PERIODS: { key: PeriodKey; label: string }[] = [
 ]
 
 const money = (n: number) => '$' + n.toFixed(2)
+
+/** One "label — count / amount" line */
+function Line({ label, note, count, amount, light, strong = false }: {
+  label: string; note?: string; count: number; amount: number; light: boolean; strong?: boolean
+}) {
+  return (
+    <div className={`flex items-center gap-3 px-5 py-3.5 border-b last:border-0 ${light ? 'border-black/[0.06]' : 'border-white/[0.05]'}`}>
+      <div className="flex-1 min-w-0">
+        <p className={`text-sm ${strong ? 'font-semibold' : 'font-medium'} ${light ? 'text-[#1C1A18]' : 'text-white'}`}>{label}</p>
+        <p className={`text-[11px] mt-0.5 ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>
+          {count} {count === 1 ? 'order' : 'orders'}{note ? ` · ${note}` : ''}
+        </p>
+      </div>
+      <p className={`text-sm font-semibold shrink-0 tabular-nums ${light ? 'text-[#1C1A18]' : 'text-white'}`}>{money(amount)}</p>
+    </div>
+  )
+}
 
 const dayName = (iso: string) =>
   new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
@@ -36,8 +63,9 @@ function rangeName(from: string, to: string): string {
   return start + ' – ' + dayName(to)
 }
 
-export default function SettingsPanel({ orders, theme, onClose }: Props) {
+export default function SettingsPanel({ orders, theme, onClose, onOpenOrder }: Props) {
   const light = theme === 'light'
+  const [view, setView] = useState<View>('tailor')
   const [period, setPeriod] = useState<PeriodKey>('month')
   const [custom, setCustom] = useState<{ from: string; to: string } | null>(null) // a range picked by hand
   const [picking, setPicking] = useState<'from' | 'to' | null>(null)
@@ -93,6 +121,25 @@ export default function SettingsPanel({ orders, theme, onClose }: Props) {
     [custom, period],
   )
   const work = useMemo(() => workByTailor(orders, range.from, range.to, basis), [orders, range, basis])
+  // Unpaid and Everything go by drop-off, the one date every order has — otherwise
+  // "from the beginning" would quietly drop everything older than the ready dates.
+  const unpaid  = useMemo(() => unpaidOrders(orders, range.from, range.to), [orders, range])
+  const overall = useMemo(() => overallTotals(orders, range.from, range.to), [orders, range])
+
+  // The two newer reports start on the whole history; work by tailor starts on this month
+  function showView(next: View) {
+    setView(next)
+    setCustom(null)
+    setPeriod(next === 'tailor' ? 'month' : 'all')
+  }
+
+  const countedBy = view === 'tailor' ? DATE_BASIS[basis].note : 'by drop-off date'
+
+  const footer = view === 'tailor'
+    ? { count: work.orders, amount: work.amount }
+    : view === 'unpaid'
+      ? { count: unpaid.owed.length + unpaid.waiting.length, amount: unpaid.owedAmount + unpaid.waitingAmount }
+      : { count: overall.orders, amount: overall.amount }
 
   // Numbers under the days in the calendar, counted the same way as the report
   const dayCounts = useMemo(() => tailoredByDay(orders, basis), [orders, basis])
@@ -114,8 +161,10 @@ export default function SettingsPanel({ orders, theme, onClose }: Props) {
         {/* Header */}
         <div className={`flex items-center justify-between px-5 py-4 border-b ${light ? 'border-black/[0.08]' : 'border-white/[0.06]'}`}>
           <div className="min-w-0">
-            <p className={`text-base font-semibold ${light ? 'text-[#1C1A18]' : 'text-white'}`}>Work by tailor</p>
-            <p className={`text-[11px] mt-0.5 truncate ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>{range.label} · {DATE_BASIS[basis].note}</p>
+            <p className={`text-base font-semibold ${light ? 'text-[#1C1A18]' : 'text-white'}`}>
+              {VIEWS.find(v => v.key === view)!.title}
+            </p>
+            <p className={`text-[11px] mt-0.5 truncate ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>{range.label} · {countedBy}</p>
           </div>
           <button
             onClick={close}
@@ -185,7 +234,27 @@ export default function SettingsPanel({ orders, theme, onClose }: Props) {
         <>
         {/* Period */}
         <div className={`px-5 py-3 border-b ${light ? 'border-black/[0.08]' : 'border-white/[0.06]'}`}>
-          <div role="radiogroup" aria-label="Which date to count on"
+          <div role="radiogroup" aria-label="Report"
+            className={`grid grid-cols-3 gap-1 rounded-xl p-1 mb-2 border ${light ? 'bg-[#FDFAF5] border-black/[0.08]' : 'bg-[#111] border-white/[0.06]'}`}>
+            {VIEWS.map(v => (
+              <button
+                key={v.key}
+                type="button"
+                role="radio"
+                aria-checked={view === v.key}
+                onClick={() => showView(v.key)}
+                className={`h-10 rounded-lg text-[11px] font-semibold transition-all ${
+                  view === v.key
+                    ? (light ? 'bg-[#1C1A18] text-[#F6F1E9]' : 'bg-white text-black')
+                    : (light ? 'text-[#8A847C] hover:text-[#4A443C]' : 'text-[#A3A3A3] hover:text-white')
+                }`}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+
+          {view === 'tailor' && <div role="radiogroup" aria-label="Which date to count on"
             className={`grid grid-cols-2 gap-1 rounded-xl p-1 mb-2 border ${light ? 'bg-[#FDFAF5] border-black/[0.08]' : 'bg-[#111] border-white/[0.06]'}`}>
             {(['ready', 'dropoff'] as DateBasis[]).map(b => (
               <button
@@ -203,7 +272,7 @@ export default function SettingsPanel({ orders, theme, onClose }: Props) {
                 {DATE_BASIS[b].label}
               </button>
             ))}
-          </div>
+          </div>}
 
           <div role="radiogroup" aria-label="Period"
             className={`grid grid-cols-4 gap-1 rounded-xl p-1 border ${light ? 'bg-[#FDFAF5] border-black/[0.08]' : 'bg-[#111] border-white/[0.06]'}`}>
@@ -255,7 +324,7 @@ export default function SettingsPanel({ orders, theme, onClose }: Props) {
         </div>
 
         {/* Each tailor */}
-        <div className="flex-1 overflow-y-auto">
+        {view === 'tailor' && <div className="flex-1 overflow-y-auto">
           {work.rows.length === 0 ? (
             <p className={`px-5 py-10 text-center text-sm ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>
               No tailored orders in this period
@@ -273,7 +342,50 @@ export default function SettingsPanel({ orders, theme, onClose }: Props) {
               <p className={`text-sm font-semibold shrink-0 tabular-nums ${light ? 'text-[#1C1A18]' : 'text-white'}`}>{money(r.amount)}</p>
             </div>
           ))}
-        </div>
+        </div>}
+
+        {/* Unpaid: what is actually owed, kept apart from what simply has not been collected */}
+        {view === 'unpaid' && <div className="flex-1 overflow-y-auto">
+          {unpaid.owed.length === 0 && unpaid.waiting.length === 0 ? (
+            <p className={`px-5 py-10 text-center text-sm ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>
+              Nothing unpaid in this period
+            </p>
+          ) : (
+            <>
+              <Line label="Owed" note="gone, never paid" count={unpaid.owed.length} amount={unpaid.owedAmount} light={light} strong />
+              <Line label="Still here" note="pays at pickup" count={unpaid.waiting.length} amount={unpaid.waitingAmount} light={light} />
+
+              {unpaid.owed.length > 0 && (
+                <p className={`px-5 pt-4 pb-2 text-[11px] font-semibold uppercase tracking-wide ${light ? 'text-[#A89F94]' : 'text-[#777]'}`}>
+                  Gone without paying
+                </p>
+              )}
+              {unpaid.owed.map(o => (
+                <button
+                  key={o.id}
+                  type="button"
+                  onClick={() => onOpenOrder?.(o)}
+                  className={`w-full text-left flex items-center gap-3 px-5 py-3 border-b last:border-0 transition-colors ${
+                    light ? 'border-black/[0.06] hover:bg-black/[0.03]' : 'border-white/[0.05] hover:bg-white/[0.03]'
+                  }`}
+                >
+                  <span className={`text-[11px] font-mono font-semibold shrink-0 ${light ? 'text-[#8B7355]' : 'text-[#C4A882]'}`}>{o.id}</span>
+                  <span className={`flex-1 min-w-0 text-sm truncate ${light ? 'text-[#1C1A18]' : 'text-white'}`}>{o.customerName}</span>
+                  <span className={`text-sm font-semibold shrink-0 tabular-nums ${light ? 'text-[#1C1A18]' : 'text-white'}`}>
+                    {typeof o.totalAmount === 'number' ? money(o.totalAmount) : '—'}
+                  </span>
+                </button>
+              ))}
+            </>
+          )}
+        </div>}
+
+        {/* Everything: the shop's own total, tailor or no tailor */}
+        {view === 'all' && <div className="flex-1 overflow-y-auto">
+          <Line label="Every order" count={overall.orders} amount={overall.amount} light={light} strong />
+          <Line label="With a tailor on it" count={overall.withTailor} amount={overall.withTailorAmount} light={light} />
+          <Line label="No tailor recorded" count={overall.withoutTailor} amount={overall.withoutTailorAmount} light={light} />
+        </div>}
 
         {/* Totals and the small print */}
         <div className={`px-5 py-4 border-t ${light ? 'border-black/[0.08] bg-black/[0.02]' : 'border-white/[0.06] bg-white/[0.02]'}`}>
@@ -281,16 +393,27 @@ export default function SettingsPanel({ orders, theme, onClose }: Props) {
             <p className={`flex-1 text-sm font-semibold ${light ? 'text-[#1C1A18]' : 'text-white'}`}>
               Total
               <span className={`ml-2 text-[11px] font-normal ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>
-                {work.orders} {work.orders === 1 ? 'order' : 'orders'}
+                {footer.count} {footer.count === 1 ? 'order' : 'orders'}
               </span>
             </p>
-            <p className={`text-sm font-semibold tabular-nums ${light ? 'text-[#1C1A18]' : 'text-white'}`}>{money(work.amount)}</p>
+            <p className={`text-sm font-semibold tabular-nums ${light ? 'text-[#1C1A18]' : 'text-white'}`}>{money(footer.amount)}</p>
           </div>
           <p className={`text-[11px] mt-2 leading-relaxed ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>
-            An order two tailors shared counts for both, with its money split between them.
-            {work.noPrice > 0 && ` ${work.noPrice} ${work.noPrice === 1 ? 'order has' : 'orders have'} no price.`}
-            {work.unassigned > 0 && ` ${work.unassigned} ${work.unassigned === 1 ? 'order has' : 'orders have'} no tailor set.`}
-            {basis === 'ready' && work.noDate > 0 && ` ${work.noDate} tailored ${work.noDate === 1 ? 'order was' : 'orders were'} never marked ready, so ${work.noDate === 1 ? 'it is' : 'they are'} left out.`}
+            {view === 'tailor' && <>
+              An order two tailors shared counts for both, with its money split between them.
+              {work.noPrice > 0 && ` ${work.noPrice} ${work.noPrice === 1 ? 'order has' : 'orders have'} no price.`}
+              {work.unassigned > 0 && ` ${work.unassigned} ${work.unassigned === 1 ? 'order has' : 'orders have'} no tailor set.`}
+              {basis === 'ready' && work.noDate > 0 && ` ${work.noDate} tailored ${work.noDate === 1 ? 'order was' : 'orders were'} never marked ready, so ${work.noDate === 1 ? 'it is' : 'they are'} left out.`}
+            </>}
+            {view === 'unpaid' && <>
+              Only &quot;Owed&quot; is money missing: the rest are still in the shop and get paid at pickup.
+              {unpaid.noPrice > 0 && ` ${unpaid.noPrice} of them ${unpaid.noPrice === 1 ? 'has' : 'have'} no price.`}
+              {' '}Orders older than 2026 all read unpaid because the shop was not recording payment then.
+            </>}
+            {view === 'all' && <>
+              Every order taken in, whether or not a tailor was ever put on it.
+              {overall.noPrice > 0 && ` ${overall.noPrice} ${overall.noPrice === 1 ? 'order has' : 'orders have'} no price, so ${overall.noPrice === 1 ? 'it adds' : 'they add'} nothing to the total.`}
+            </>}
           </p>
         </div>
         </>
