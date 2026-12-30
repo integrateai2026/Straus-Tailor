@@ -43,6 +43,37 @@ export default function SettingsPanel({ orders, theme, onClose }: Props) {
   const [picking, setPicking] = useState<'from' | 'to' | null>(null)
   const [pendingFrom, setPendingFrom] = useState('')
   const [basis, setBasis] = useState<DateBasis>('ready')   // ready = the day the work was finished
+
+  // The figures are the owner's business, so the gear asks for a PIN every time.
+  // The PIN itself is only ever checked on the server.
+  const [unlocked, setUnlocked] = useState(false)
+  const [pin, setPin] = useState('')
+  const [pinError, setPinError] = useState('')
+  const [checking, setChecking] = useState(false)
+
+  async function submitPin() {
+    if (pin.length < 4 || checking) return
+    setChecking(true)
+    setPinError('')
+    try {
+      const res = await fetch('/api/admin/unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin }),
+      })
+      if (res.ok) { setUnlocked(true); setPin('') }
+      else {
+        const body = await res.json().catch(() => ({}))
+        setPinError(body.error ?? 'Wrong PIN')
+        setPin('')
+      }
+    } catch {
+      setPinError('No connection')
+      setPin('')
+    } finally {
+      setChecking(false)
+    }
+  }
   const backdropRef = useRef<HTMLDivElement>(null)
   const panelRef    = useRef<HTMLDivElement>(null)
 
@@ -97,6 +128,61 @@ export default function SettingsPanel({ orders, theme, onClose }: Props) {
           </button>
         </div>
 
+        {!unlocked ? (
+          <div className="px-5 py-6 flex flex-col items-center">
+            <p className={`text-[11px] mb-4 ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>
+              {pinError || 'Enter the admin PIN'}
+            </p>
+
+            {/* What has been typed, as dots */}
+            <div className="flex gap-2.5 h-4 mb-6" aria-label={`${pin.length} digits entered`}>
+              {Array.from({ length: Math.max(4, pin.length) }, (_, i) => (
+                <span key={i} className="w-2.5 h-2.5 rounded-full transition-colors" style={{
+                  background: i < pin.length
+                    ? (light ? '#1C1A18' : '#fff')
+                    : (light ? 'rgba(0,0,0,0.13)' : 'rgba(255,255,255,0.16)'),
+                }} />
+              ))}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 w-full max-w-[260px]">
+              {['1','2','3','4','5','6','7','8','9'].map(d => (
+                <button key={d} type="button"
+                  onClick={() => { setPinError(''); setPin(p => (p.length < 12 ? p + d : p)) }}
+                  className={`h-14 rounded-xl border text-lg font-semibold transition-colors ${
+                    light ? 'bg-[#FDFAF5] border-black/[0.08] text-[#1C1A18] active:bg-black/[0.06]'
+                          : 'bg-[#111] border-white/[0.06] text-white active:bg-white/[0.08]'
+                  }`}>{d}</button>
+              ))}
+              <button type="button"
+                onClick={() => { setPinError(''); setPin(p => p.slice(0, -1)) }}
+                aria-label="Delete the last digit"
+                className={`h-14 rounded-xl border flex items-center justify-center transition-colors ${
+                  light ? 'border-black/[0.08] text-[#8A847C] active:bg-black/[0.06]'
+                        : 'border-white/[0.06] text-[#999] active:bg-white/[0.08]'
+                }`}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/>
+                </svg>
+              </button>
+              <button type="button"
+                onClick={() => { setPinError(''); setPin(p => (p.length < 12 ? p + '0' : p)) }}
+                className={`h-14 rounded-xl border text-lg font-semibold transition-colors ${
+                  light ? 'bg-[#FDFAF5] border-black/[0.08] text-[#1C1A18] active:bg-black/[0.06]'
+                        : 'bg-[#111] border-white/[0.06] text-white active:bg-white/[0.08]'
+                }`}>0</button>
+              <button type="button"
+                onClick={submitPin}
+                disabled={pin.length < 4 || checking}
+                className={`h-14 rounded-xl text-sm font-semibold transition-all disabled:opacity-35 ${
+                  light ? 'bg-[#1C1A18] text-[#F6F1E9]' : 'bg-white text-black'
+                }`}>
+                {checking ? '…' : 'OK'}
+              </button>
+            </div>
+          </div>
+        ) : (
+        <>
         {/* Period */}
         <div className={`px-5 py-3 border-b ${light ? 'border-black/[0.08]' : 'border-white/[0.06]'}`}>
           <div role="radiogroup" aria-label="Which date to count on"
@@ -207,9 +293,11 @@ export default function SettingsPanel({ orders, theme, onClose }: Props) {
             {basis === 'ready' && work.noDate > 0 && ` ${work.noDate} tailored ${work.noDate === 1 ? 'order was' : 'orders were'} never marked ready, so ${work.noDate === 1 ? 'it is' : 'they are'} left out.`}
           </p>
         </div>
+        </>
+        )}
       </div>
 
-      {picking && (
+      {unlocked && picking && (
         <DateCalendar
           key={picking}
           value={picking === 'from' ? (custom?.from ?? '') : (pendingFrom || custom?.to || '')}
