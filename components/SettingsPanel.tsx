@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, useEffect } from 'react'
 import gsap from 'gsap'
 import { Order } from '@/lib/types'
-import { DATE_BASIS, DateBasis, PeriodKey, overallTotals, periodRange, tailoredByDay, unpaidOrders, workByTailor } from '@/lib/tailorWork'
+import { annualReport, DATE_BASIS, DateBasis, PeriodKey, overallTotals, periodRange, tailoredByDay, unpaidOrders, workByTailor, yearsWithOrders } from '@/lib/tailorWork'
 import DateCalendar from './DateCalendar'
 
 type Theme = 'dark' | 'light'
@@ -16,12 +16,13 @@ interface Props {
 }
 
 /** Which of the three reports the panel is showing */
-type View = 'tailor' | 'unpaid' | 'all'
+type View = 'tailor' | 'unpaid' | 'all' | 'annual'
 
 const VIEWS: { key: View; label: string; title: string }[] = [
-  { key: 'tailor', label: 'By tailor', title: 'Work by tailor' },
-  { key: 'unpaid', label: 'Unpaid',    title: 'Unpaid' },
+  { key: 'tailor', label: 'By tailor',  title: 'Work by tailor' },
+  { key: 'unpaid', label: 'Unpaid',     title: 'Unpaid' },
   { key: 'all',    label: 'Everything', title: 'Every order' },
+  { key: 'annual', label: 'Annual',     title: 'The year' },
 ]
 
 const PERIODS: { key: PeriodKey; label: string }[] = [
@@ -66,6 +67,7 @@ function rangeName(from: string, to: string): string {
 export default function SettingsPanel({ orders, theme, onClose, onOpenOrder }: Props) {
   const light = theme === 'light'
   const [view, setView] = useState<View>('tailor')
+  const [year, setYear] = useState(() => new Date().getFullYear())
   const [period, setPeriod] = useState<PeriodKey>('month')
   const [custom, setCustom] = useState<{ from: string; to: string } | null>(null) // a range picked by hand
   const [picking, setPicking] = useState<'from' | 'to' | null>(null)
@@ -125,6 +127,8 @@ export default function SettingsPanel({ orders, theme, onClose, onOpenOrder }: P
   // "from the beginning" would quietly drop everything older than the ready dates.
   const unpaid  = useMemo(() => unpaidOrders(orders, range.from, range.to), [orders, range])
   const overall = useMemo(() => overallTotals(orders, range.from, range.to), [orders, range])
+  const annual  = useMemo(() => annualReport(orders, year), [orders, year])
+  const years   = useMemo(() => yearsWithOrders(orders), [orders])
 
   // The two newer reports start on the whole history; work by tailor starts on this month
   function showView(next: View) {
@@ -134,12 +138,15 @@ export default function SettingsPanel({ orders, theme, onClose, onOpenOrder }: P
   }
 
   const countedBy = view === 'tailor' ? DATE_BASIS[basis].note : 'by drop-off date'
+  const periodLabel = view === 'annual' ? String(year) : range.label
 
   const footer = view === 'tailor'
     ? { count: work.orders, amount: work.amount }
     : view === 'unpaid'
       ? { count: unpaid.owed.length + unpaid.waiting.length, amount: unpaid.owedAmount + unpaid.waitingAmount }
-      : { count: overall.orders, amount: overall.amount }
+      : view === 'annual'
+        ? { count: annual.orders, amount: annual.amount }
+        : { count: overall.orders, amount: overall.amount }
 
   // Numbers under the days in the calendar, counted the same way as the report
   const dayCounts = useMemo(() => tailoredByDay(orders, basis), [orders, basis])
@@ -164,7 +171,7 @@ export default function SettingsPanel({ orders, theme, onClose, onOpenOrder }: P
             <p className={`text-base font-semibold ${light ? 'text-[#1C1A18]' : 'text-white'}`}>
               {VIEWS.find(v => v.key === view)!.title}
             </p>
-            <p className={`text-[11px] mt-0.5 truncate ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>{range.label} · {countedBy}</p>
+            <p className={`text-[11px] mt-0.5 truncate ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>{periodLabel} · {countedBy}</p>
           </div>
           <button
             onClick={close}
@@ -235,7 +242,7 @@ export default function SettingsPanel({ orders, theme, onClose, onOpenOrder }: P
         {/* Period */}
         <div className={`px-5 py-3 border-b ${light ? 'border-black/[0.08]' : 'border-white/[0.06]'}`}>
           <div role="radiogroup" aria-label="Report"
-            className={`grid grid-cols-3 gap-1 rounded-xl p-1 mb-2 border ${light ? 'bg-[#FDFAF5] border-black/[0.08]' : 'bg-[#111] border-white/[0.06]'}`}>
+            className={`grid grid-cols-4 gap-1 rounded-xl p-1 mb-2 border ${light ? 'bg-[#FDFAF5] border-black/[0.08]' : 'bg-[#111] border-white/[0.06]'}`}>
             {VIEWS.map(v => (
               <button
                 key={v.key}
@@ -274,6 +281,33 @@ export default function SettingsPanel({ orders, theme, onClose, onOpenOrder }: P
             ))}
           </div>}
 
+          {view === 'annual' ? (
+            <div className={`flex items-center gap-2 rounded-xl p-1 border ${light ? 'bg-[#FDFAF5] border-black/[0.08]' : 'bg-[#111] border-white/[0.06]'}`}>
+              <button
+                type="button"
+                onClick={() => setYear(y => y - 1)}
+                disabled={year <= (years[0] ?? year)}
+                aria-label="The year before"
+                className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors disabled:opacity-25 ${
+                  light ? 'text-[#8A847C] hover:bg-black/[0.05]' : 'text-[#A3A3A3] hover:bg-white/[0.06]'
+                }`}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6" /></svg>
+              </button>
+              <p className={`flex-1 text-center text-sm font-semibold tabular-nums ${light ? 'text-[#1C1A18]' : 'text-white'}`}>{year}</p>
+              <button
+                type="button"
+                onClick={() => setYear(y => y + 1)}
+                disabled={year >= (years[years.length - 1] ?? year)}
+                aria-label="The year after"
+                className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors disabled:opacity-25 ${
+                  light ? 'text-[#8A847C] hover:bg-black/[0.05]' : 'text-[#A3A3A3] hover:bg-white/[0.06]'
+                }`}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6" /></svg>
+              </button>
+            </div>
+          ) : (<>
           <div role="radiogroup" aria-label="Period"
             className={`grid grid-cols-4 gap-1 rounded-xl p-1 border ${light ? 'bg-[#FDFAF5] border-black/[0.08]' : 'bg-[#111] border-white/[0.06]'}`}>
             {PERIODS.map(p => (
@@ -310,6 +344,7 @@ export default function SettingsPanel({ orders, theme, onClose, onOpenOrder }: P
             {custom && (
               <button
                 onClick={() => setCustom(null)}
+                data-clear-range
                 aria-label="Back to the set periods"
                 className={`w-10 h-10 shrink-0 rounded-xl border flex items-center justify-center transition-colors ${
                   light ? 'border-black/[0.10] text-[#A89F94] hover:text-[#1C1A18]' : 'border-white/[0.08] text-[#999] hover:text-white'
@@ -321,6 +356,7 @@ export default function SettingsPanel({ orders, theme, onClose, onOpenOrder }: P
               </button>
             )}
           </div>
+          </>)}
         </div>
 
         {/* Each tailor */}
@@ -380,6 +416,33 @@ export default function SettingsPanel({ orders, theme, onClose, onOpenOrder }: P
           )}
         </div>}
 
+        {/* The year, month by month */}
+        {view === 'annual' && <div className="flex-1 overflow-y-auto">
+          {annual.orders === 0 ? (
+            <p className={`px-5 py-10 text-center text-sm ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>
+              Nothing taken in during {year}
+            </p>
+          ) : annual.months.map(m => (
+            <div key={m.month}
+              className={`relative flex items-center gap-3 px-5 py-3 border-b last:border-0 ${light ? 'border-black/[0.06]' : 'border-white/[0.05]'}`}>
+              {/* How the month compares with the year's best, read at a glance */}
+              <div className="absolute inset-y-0 left-0 pointer-events-none" style={{
+                width: annual.busiest > 0 ? `${(m.amount / annual.busiest) * 100}%` : '0%',
+                background: light ? 'rgba(139,115,85,0.10)' : 'rgba(196,168,130,0.10)',
+              }} />
+              <p className={`relative w-10 shrink-0 text-sm font-semibold ${
+                m.orders === 0 ? (light ? 'text-[#C3BBAF]' : 'text-[#5A5A5A]') : (light ? 'text-[#1C1A18]' : 'text-white')
+              }`}>{m.label}</p>
+              <p className={`relative flex-1 text-[11px] ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>
+                {m.orders === 0 ? '—' : `${m.orders} ${m.orders === 1 ? 'order' : 'orders'}`}
+              </p>
+              <p className={`relative text-sm font-semibold shrink-0 tabular-nums ${
+                m.orders === 0 ? (light ? 'text-[#C3BBAF]' : 'text-[#5A5A5A]') : (light ? 'text-[#1C1A18]' : 'text-white')
+              }`}>{m.amount > 0 ? money(m.amount) : ''}</p>
+            </div>
+          ))}
+        </div>}
+
         {/* Everything: the shop's own total, tailor or no tailor */}
         {view === 'all' && <div className="flex-1 overflow-y-auto">
           <Line label="Every order" count={overall.orders} amount={overall.amount} light={light} strong />
@@ -409,6 +472,11 @@ export default function SettingsPanel({ orders, theme, onClose, onOpenOrder }: P
               Only &quot;Owed&quot; is money missing: the rest are still in the shop and get paid at pickup.
               {unpaid.noPrice > 0 && ` ${unpaid.noPrice} of them ${unpaid.noPrice === 1 ? 'has' : 'have'} no price.`}
               {' '}Orders older than 2026 all read unpaid because the shop was not recording payment then.
+            </>}
+            {view === 'annual' && <>
+              Every order taken in during {year}, by drop-off date.
+              {annual.noPrice > 0 && ` ${annual.noPrice} ${annual.noPrice === 1 ? 'order has' : 'orders have'} no price.`}
+              {years.length > 0 && years[0] === year && ' This is as far back as the records go.'}
             </>}
             {view === 'all' && <>
               Every order taken in, whether or not a tailor was ever put on it.

@@ -193,3 +193,55 @@ export function overallTotals(orders: Order[], from = '', to = ''): OverallSumma
   }
   return out
 }
+
+export interface MonthRow {
+  month: string      // YYYY-MM
+  label: string      // "Sep"
+  orders: number
+  amount: number
+}
+
+export interface AnnualReport {
+  year: number
+  months: MonthRow[]  // all twelve, in order, so a quiet month shows as quiet
+  orders: number
+  amount: number
+  noPrice: number
+  busiest: number     // the largest month's amount, for drawing the bars
+}
+
+/** Every month of one year, by drop-off date */
+export function annualReport(orders: Order[], year: number): AnnualReport {
+  const months: MonthRow[] = Array.from({ length: 12 }, (_, i) => ({
+    month: `${year}-${String(i + 1).padStart(2, '0')}`,
+    label: new Date(year, i, 1).toLocaleDateString('en-US', { month: 'short' }),
+    orders: 0,
+    amount: 0,
+  }))
+  const out: AnnualReport = { year, months, orders: 0, amount: 0, noPrice: 0, busiest: 0 }
+
+  for (const o of orders) {
+    const day = o.dropoffDate
+    if (!day || day.slice(0, 4) !== String(year)) continue
+    const i = Number(day.slice(5, 7)) - 1
+    if (i < 0 || i > 11) continue
+    const price = priceOf(o)
+    months[i].orders++
+    months[i].amount += price
+    out.orders++
+    out.amount += price
+    if (typeof o.totalAmount !== 'number') out.noPrice++
+  }
+  out.busiest = months.reduce((n, m) => Math.max(n, m.amount), 0)
+  return out
+}
+
+/** The years that have any orders at all, earliest first — what the arrows can reach */
+export function yearsWithOrders(orders: Order[]): number[] {
+  const years = new Set<number>()
+  for (const o of orders) {
+    const y = Number(o.dropoffDate?.slice(0, 4))
+    if (y) years.add(y)
+  }
+  return [...years].sort((a, b) => a - b)
+}
