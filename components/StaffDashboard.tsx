@@ -15,6 +15,7 @@ import ConversationSheet from './ConversationSheet'
 import OrderDatePicker, { DATE_MODES, DateMode, DateModeSwitch, orderDate } from './OrderDatePicker'
 import DateCalendar from './DateCalendar'
 import DayActivityBar, { DayShow } from './DayActivityBar'
+import SettingsPanel from './SettingsPanel'
 
 type Tab = 'all' | OrderStatus
 export type Theme = 'dark' | 'light'
@@ -98,6 +99,7 @@ export default function StaffDashboard({ onCustomerForm }: Props) {
   const [reminderMsg, setReminderMsg] = useState('')
   const [theme, setTheme] = useState<Theme>('dark')
   const [showMessages, setShowMessages] = useState(false)
+  const [showSettings, setShowSettings] = useState(false)
   const [conversation, setConversation] = useState<SmsThread | null>(null) // texts from a number with no orders
   const [focusMessages, setFocusMessages] = useState(false)                // open the order scrolled to its texts
   const [dateFilter, setDateFilter] = useState<{ mode: DateMode; date: string } | null>(null) // one day's orders
@@ -447,6 +449,20 @@ export default function StaffDashboard({ onCustomerForm }: Props) {
                   <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
                 </svg>
               )}
+            </button>
+
+            {/* Settings — how much work each tailor has done */}
+            <button
+              onClick={() => setShowSettings(true)}
+              title="Work by tailor"
+              aria-label="Settings"
+              className="flex items-center justify-center w-10 h-10 rounded-xl border transition-all"
+              style={btnIdle}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
             </button>
 
             {/* Messages — customer texts, with unread count */}
@@ -799,6 +815,10 @@ export default function StaffDashboard({ onCustomerForm }: Props) {
           </div>
         )}
       </div>
+
+      {showSettings && (
+        <SettingsPanel orders={allOrders} theme={theme} onClose={() => setShowSettings(false)} />
+      )}
 
       {showMessages && (
         <MessagesPanel theme={theme} onOpen={openThread} onClose={() => setShowMessages(false)} />

@@ -1,0 +1,218 @@
+'use client'
+
+import { useMemo, useRef, useState, useEffect } from 'react'
+import gsap from 'gsap'
+import { Order } from '@/lib/types'
+import { PeriodKey, periodRange, workByTailor } from '@/lib/tailorWork'
+import DateCalendar from './DateCalendar'
+
+type Theme = 'dark' | 'light'
+
+interface Props {
+  orders: Order[]
+  theme: Theme
+  onClose: () => void
+}
+
+const PERIODS: { key: PeriodKey; label: string }[] = [
+  { key: 'month',     label: 'This month' },
+  { key: 'lastMonth', label: 'Last month' },
+  { key: 'year',      label: 'This year' },
+  { key: 'all',       label: 'All time' },
+]
+
+const money = (n: number) => '$' + n.toFixed(2)
+
+const dayName = (iso: string) =>
+  new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+
+/** "Dec 1 – Dec 15, 2026", keeping both years when they differ */
+function rangeName(from: string, to: string): string {
+  if (from === to) return dayName(from)
+  const sameYear = from.slice(0, 4) === to.slice(0, 4)
+  const start = sameYear
+    ? new Date(from + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    : dayName(from)
+  return start + ' – ' + dayName(to)
+}
+
+export default function SettingsPanel({ orders, theme, onClose }: Props) {
+  const light = theme === 'light'
+  const [period, setPeriod] = useState<PeriodKey>('month')
+  const [custom, setCustom] = useState<{ from: string; to: string } | null>(null) // a range picked by hand
+  const [picking, setPicking] = useState<'from' | 'to' | null>(null)
+  const [pendingFrom, setPendingFrom] = useState('')
+  const backdropRef = useRef<HTMLDivElement>(null)
+  const panelRef    = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    gsap.fromTo(backdropRef.current, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: 'power2.out' })
+    gsap.fromTo(panelRef.current, { y: -12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: 'power3.out' })
+  }, [])
+
+  function close() {
+    const tl = gsap.timeline({ onComplete: onClose })
+    tl.to(panelRef.current, { y: -8, opacity: 0, duration: 0.15, ease: 'power2.in' })
+    tl.to(backdropRef.current, { opacity: 0, duration: 0.12 }, '-=0.05')
+  }
+
+  const range = useMemo(
+    () => custom ? { ...custom, label: rangeName(custom.from, custom.to) } : periodRange(period),
+    [custom, period],
+  )
+  const work = useMemo(() => workByTailor(orders, range.from, range.to), [orders, range])
+
+  // Numbers under the days in the calendar: orders dropped off that day with a tailor on them
+  const tailoredByDay = useMemo(() => {
+    const counts: Record<string, number> = {}
+    for (const o of orders) {
+      if (!o.dropoffDate || !o.tailors?.length) continue
+      counts[o.dropoffDate] = (counts[o.dropoffDate] ?? 0) + 1
+    }
+    return counts
+  }, [orders])
+
+  return (
+    <div
+      ref={backdropRef}
+      className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 backdrop-blur-sm p-4 pt-[8vh]"
+      style={{ opacity: 0 }}
+      onClick={(e) => { if (e.target === backdropRef.current) close() }}
+    >
+      <div
+        ref={panelRef}
+        className="w-full max-w-md max-h-[80vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden"
+        style={{ opacity: 0, ...(light
+          ? { background: '#F6F1E9', borderColor: 'rgba(0,0,0,0.10)' }
+          : { background: '#141414', borderColor: '#2a2a2a' }) }}
+      >
+        {/* Header */}
+        <div className={`flex items-center justify-between px-5 py-4 border-b ${light ? 'border-black/[0.08]' : 'border-white/[0.06]'}`}>
+          <div className="min-w-0">
+            <p className={`text-base font-semibold ${light ? 'text-[#1C1A18]' : 'text-white'}`}>Work by tailor</p>
+            <p className={`text-[11px] mt-0.5 truncate ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>{range.label} · by drop-off date</p>
+          </div>
+          <button
+            onClick={close}
+            aria-label="Close"
+            className={`w-10 h-10 -mr-2 shrink-0 rounded-full flex items-center justify-center transition-colors ${light ? 'text-[#A89F94] hover:text-[#1C1A18]' : 'text-[#999] hover:text-white'}`}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Period */}
+        <div className={`px-5 py-3 border-b ${light ? 'border-black/[0.08]' : 'border-white/[0.06]'}`}>
+          <div role="radiogroup" aria-label="Period"
+            className={`grid grid-cols-4 gap-1 rounded-xl p-1 border ${light ? 'bg-[#FDFAF5] border-black/[0.08]' : 'bg-[#111] border-white/[0.06]'}`}>
+            {PERIODS.map(p => (
+              <button
+                key={p.key}
+                type="button"
+                role="radio"
+                aria-checked={!custom && period === p.key}
+                onClick={() => { setCustom(null); setPeriod(p.key) }}
+                className={`h-10 rounded-lg text-[11px] font-semibold transition-all ${
+                  !custom && period === p.key
+                    ? (light ? 'bg-[#1C1A18] text-[#F6F1E9]' : 'bg-white text-black')
+                    : (light ? 'text-[#8A847C] hover:text-[#4A443C]' : 'text-[#A3A3A3] hover:text-white')
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Any two dates */}
+          <div className="flex gap-2 mt-2">
+            <button
+              onClick={() => { setPendingFrom(''); setPicking('from') }}
+              className={`flex-1 h-10 px-3 rounded-xl border text-[11px] font-semibold transition-all ${
+                custom
+                  ? (light ? 'bg-[#1C1A18] text-[#F6F1E9] border-[#1C1A18]' : 'bg-white text-black border-white')
+                  : (light ? 'bg-[#FDFAF5] text-[#6B6358] border-black/[0.10] hover:border-black/[0.25]'
+                           : 'bg-[#111] text-[#A3A3A3] border-white/[0.08] hover:border-white/[0.20]')
+              }`}
+            >
+              {custom ? rangeName(custom.from, custom.to) : 'Pick any two dates'}
+            </button>
+            {custom && (
+              <button
+                onClick={() => setCustom(null)}
+                aria-label="Back to the set periods"
+                className={`w-10 h-10 shrink-0 rounded-xl border flex items-center justify-center transition-colors ${
+                  light ? 'border-black/[0.10] text-[#A89F94] hover:text-[#1C1A18]' : 'border-white/[0.08] text-[#999] hover:text-white'
+                }`}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                  <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Each tailor */}
+        <div className="flex-1 overflow-y-auto">
+          {work.rows.length === 0 ? (
+            <p className={`px-5 py-10 text-center text-sm ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>
+              No tailored orders in this period
+            </p>
+          ) : work.rows.map(r => (
+            <div key={r.name}
+              className={`flex items-center gap-3 px-5 py-3.5 border-b last:border-0 ${light ? 'border-black/[0.06]' : 'border-white/[0.05]'}`}>
+              <div className="flex-1 min-w-0">
+                <p className={`text-sm font-semibold truncate ${light ? 'text-[#1C1A18]' : 'text-white'}`}>{r.name}</p>
+                <p className={`text-[11px] mt-0.5 ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>
+                  {r.orders} {r.orders === 1 ? 'order' : 'orders'}
+                  {r.noPrice > 0 && ` · ${r.noPrice} with no price`}
+                </p>
+              </div>
+              <p className={`text-sm font-semibold shrink-0 tabular-nums ${light ? 'text-[#1C1A18]' : 'text-white'}`}>{money(r.amount)}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Totals and the small print */}
+        <div className={`px-5 py-4 border-t ${light ? 'border-black/[0.08] bg-black/[0.02]' : 'border-white/[0.06] bg-white/[0.02]'}`}>
+          <div className="flex items-center gap-3">
+            <p className={`flex-1 text-sm font-semibold ${light ? 'text-[#1C1A18]' : 'text-white'}`}>
+              Total
+              <span className={`ml-2 text-[11px] font-normal ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>
+                {work.orders} {work.orders === 1 ? 'order' : 'orders'}
+              </span>
+            </p>
+            <p className={`text-sm font-semibold tabular-nums ${light ? 'text-[#1C1A18]' : 'text-white'}`}>{money(work.amount)}</p>
+          </div>
+          <p className={`text-[11px] mt-2 leading-relaxed ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>
+            An order two tailors shared counts for both, with its money split between them.
+            {work.noPrice > 0 && ` ${work.noPrice} ${work.noPrice === 1 ? 'order has' : 'orders have'} no price.`}
+            {work.unassigned > 0 && ` ${work.unassigned} ${work.unassigned === 1 ? 'order has' : 'orders have'} no tailor set.`}
+          </p>
+        </div>
+      </div>
+
+      {picking && (
+        <DateCalendar
+          value={picking === 'from' ? (custom?.from ?? '') : (pendingFrom || custom?.to || '')}
+          title={picking === 'from' ? 'From' : 'To'}
+          counts={tailoredByDay}
+          countUnit={{ one: 'with a tailor', other: 'with a tailor' }}
+          allowPast
+          palette={light ? 'paper' : 'dark'}
+          onSelect={day => {
+            if (picking === 'from') { setPendingFrom(day); setPicking('to'); return }
+            // Picked backwards? Take the two days as the range either way.
+            const from = pendingFrom && day < pendingFrom ? day : pendingFrom
+            const to   = pendingFrom && day < pendingFrom ? pendingFrom : day
+            setCustom({ from, to })
+            setPicking(null)
+          }}
+          onClose={() => setPicking(null)}
+        />
+      )}
+    </div>
+  )
+}
