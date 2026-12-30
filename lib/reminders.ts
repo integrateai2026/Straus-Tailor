@@ -12,10 +12,10 @@ function shortDate(iso: string): string {
 }
 
 function isUnnotified(o: Order): boolean {
-  if (o.status === 'completed' || o.pickedUp) return false
-  if (!o.notifiedAt) return true
-  if (Array.isArray(o.notifiedAt)) return o.notifiedAt.length === 0
-  return false
+  // Gone or finished: nothing to chase. Ready: the customer has been told, by a text
+  // or by a call logged with the Ready button.
+  if (o.status === 'completed' || o.pickedUp || o.status === 'notified') return false
+  return true
 }
 
 export async function sendDueReminders(): Promise<{ sent: number; message?: string; result?: string; error?: string }> {

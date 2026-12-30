@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import gsap from 'gsap'
 import { Order } from '@/lib/types'
 import { phoneDigits } from '@/lib/phone'
-import { orderTimeline, TimelineTone } from '@/lib/orderHistory'
+import { orderTimeline, TimelineTone, readyChange } from '@/lib/orderHistory'
 import { RECEIVERS, TAILORS, sortTailors } from '@/lib/tailors'
 import SMSModal from './SMSModal'
 import TestSmsDialog from './TestSmsDialog'
@@ -257,6 +257,11 @@ export default function OrderDetail({ order: initialOrder, onBack, onUpdate, the
     }
   }
 
+  // Mark ready by hand (the customer asked for a call), or undo an accidental tap
+  function setReady(ready: boolean) {
+    patchOrder(readyChange(order, ready, new Date().toISOString()), 'ready')
+  }
+
   async function patchOrder(payload: Record<string, unknown>, actionKey: string) {
     setLoadingAction(actionKey)
     try {
@@ -339,6 +344,26 @@ export default function OrderDetail({ order: initialOrder, onBack, onUpdate, the
             <span className={`text-[11px] px-2.5 py-[3px] rounded-full border font-semibold ${STATUS_CONFIG[theme][order.status]?.badge}`}>
               {STATUS_CONFIG[theme][order.status]?.label}
             </span>
+            {/* Mark ready without a text, for customers who ask to be called. Tapping again puts it back. */}
+            {!order.pickedUp && !editing && (
+              <button
+                onClick={() => setReady(order.status !== 'notified')}
+                disabled={loadingAction === 'ready'}
+                title={order.status === 'notified'
+                  ? 'Put this order back to where it was'
+                  : 'Mark ready without sending a text'}
+                className="text-xs px-3.5 py-1.5 rounded-full border font-semibold transition-all disabled:opacity-50"
+                style={order.status === 'notified'
+                  ? (light
+                      ? { background: 'rgba(2,132,199,0.10)', borderColor: 'rgba(2,132,199,0.35)', color: '#0369a1' }
+                      : { background: 'rgba(56,189,248,0.12)', borderColor: 'rgba(56,189,248,0.30)', color: '#7dd3fc' })
+                  : (light
+                      ? { background: 'transparent', borderColor: 'rgba(0,0,0,0.15)', color: '#6B6358' }
+                      : { background: 'transparent', borderColor: 'rgba(255,255,255,0.12)', color: '#888' })}
+              >
+                {order.status === 'notified' ? 'Undo Ready' : 'Mark Ready'}
+              </button>
+            )}
             {/* Send the first text again, e.g. after fixing a mistyped number (hidden while editing: it uses the saved number) */}
             {order.smsConsent && !editing && phoneDigits(order.phone).length === 10 && (
               <button
@@ -607,9 +632,7 @@ export default function OrderDetail({ order: initialOrder, onBack, onUpdate, the
                       <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.15 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.07 2H6a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 21 17z"/>
                     </svg>
                   }
-                  onClick={() => {
-                    patchOrder({ status: 'notified', notifiedAt: [new Date().toISOString()] }, 'called')
-                  }}
+                  onClick={() => setReady(order.status !== 'notified')}
                 />
               )}
               <ActionButton

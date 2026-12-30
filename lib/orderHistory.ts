@@ -35,6 +35,27 @@ function statusBeforePickup(order: Pick<Order, 'notifiedAt'>, past: OrderEvent[]
   return timesNotified > 0 ? 'notified' : 'active'
 }
 
+/**
+ * What to save when an order is marked ready by hand — for customers who ask to be
+ * called rather than texted — or when that mark is undone. Undoing puts the order back
+ * to the status it had just before the mark, and both changes are kept in its history.
+ * No text is recorded, so the history never claims a text that was never sent.
+ */
+export function readyChange(
+  order: Pick<Order, 'status' | 'history' | 'pickedUpAt'>,
+  ready: boolean,
+  now: string,
+): { status: OrderStatus; history: OrderEvent[] } {
+  const past = historyOf(order)
+  if (ready) {
+    return { status: 'notified', history: [...past, { event: 'marked_ready', at: now, from: order.status }] }
+  }
+  // Back to where it was. An order made ready some other way (a text) goes back to Active.
+  const lastMark = [...past].reverse().find(e => e.event === 'marked_ready')
+  const back = lastMark?.from ?? 'active'
+  return { status: back, history: [...past, { event: 'ready_undone', at: now, to: back }] }
+}
+
 const STATUS_NAME: Record<OrderStatus, string> = { active: 'Active', notified: 'Ready', completed: 'Completed' }
 
 /**
@@ -74,10 +95,13 @@ export function orderTimeline(
       at,
       tone: 'text',
     })),
-    ...historyOf(order).map((e): TimelineEntry => e.event === 'picked_up'
-      ? { label: 'Picked up', at: e.at, tone: 'pickup' }
+    ...historyOf(order).map((e): TimelineEntry => {
+      if (e.event === 'picked_up')   return { label: 'Picked up', at: e.at, tone: 'pickup' }
+      if (e.event === 'marked_ready') return { label: 'Marked ready', at: e.at, tone: 'text' }
+      if (e.event === 'ready_undone') return { label: `Ready undone — back to ${STATUS_NAME[e.to ?? 'active']}`, at: e.at, tone: 'undo' }
       // Undos saved before the status was recorded always went back to Active
-      : { label: `Pickup undone — back to ${STATUS_NAME[e.to ?? 'active']}`, at: e.at, tone: 'undo' }),
+      return { label: `Pickup undone — back to ${STATUS_NAME[e.to ?? 'active']}`, at: e.at, tone: 'undo' }
+    }),
   ]
 
   return entries
