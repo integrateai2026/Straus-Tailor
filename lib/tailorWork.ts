@@ -1,6 +1,14 @@
 // How much work each tailor has done, for Settings → Work by tailor
 import type { Order } from './types'
 
+/** Which date an order is counted on */
+export type DateBasis = 'ready' | 'dropoff'
+
+export const DATE_BASIS: Record<DateBasis, { label: string; note: string }> = {
+  ready:   { label: 'Ready',      note: 'by the day it was ready' },
+  dropoff: { label: 'Dropped off', note: 'by drop-off date' },
+}
+
 export interface TailorRow {
   name: string
   orders: number        // orders they are credited on
@@ -14,25 +22,59 @@ export interface WorkSummary {
   amount: number        // their money, all tailors together
   noPrice: number       // orders in range with a tailor but no price
   unassigned: number    // orders in range with nobody set
+  noDate: number        // tailored orders left out: no date of this kind at all
+}
+
+/** A timestamp's day in the shop's own time, not UTC — an order finished at 6pm stays on that day */
+function localDay(ts: string): string {
+  const d = new Date(ts)
+  if (isNaN(d.getTime())) return ''
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 /**
- * Work by tailor over a period, counted by drop-off date.
+ * The day an order first became ready — the day the work was finished.
+ * Covers both ways it happens: a ready text was sent, or the Ready button was pressed
+ * because the customer asked for a call. null if it has never been ready.
+ */
+export function readyDay(o: Order): string | null {
+  const stamps: string[] = [...(o.notifiedAt ?? [])]
+  const marked = (Array.isArray(o.history) ? o.history : []).find(e => e.event === 'marked_ready')
+  if (marked?.at) stamps.push(marked.at)
+  if (!stamps.length) return null
+  stamps.sort()
+  return localDay(stamps[0]) || null
+}
+
+/** The day an order counts on, for the chosen basis */
+export function orderDay(o: Order, basis: DateBasis): string | null {
+  return basis === 'ready' ? readyDay(o) : (o.dropoffDate || null)
+}
+
+/**
+ * Work by tailor over a period.
  * `from`/`to` are YYYY-MM-DD and inclusive; empty means no limit on that end.
  *
  * An order shared by two tailors counts as one order for each of them, and its
  * money is split evenly between them, so the amounts still add up to what the
  * shop took in rather than counting a shared order twice.
  */
-export function workByTailor(orders: Order[], from = '', to = ''): WorkSummary {
-  const inRange = (d: string) => !!d && (!from || d >= from) && (!to || d <= to)
+export function workByTailor(orders: Order[], from = '', to = '', basis: DateBasis = 'ready'): WorkSummary {
+  const inRange = (d: string) => (!from || d >= from) && (!to || d <= to)
 
   const byName = new Map<string, TailorRow>()
-  const summary: WorkSummary = { rows: [], orders: 0, amount: 0, noPrice: 0, unassigned: 0 }
+  const summary: WorkSummary = { rows: [], orders: 0, amount: 0, noPrice: 0, unassigned: 0, noDate: 0 }
 
   for (const o of orders) {
-    if (!inRange(o.dropoffDate)) continue
     const names = o.tailors ?? []
+    const day = orderDay(o, basis)
+
+    if (!day) {
+      // No date of this kind. Only worth mentioning when somebody's work is being left out.
+      if (names.length) summary.noDate++
+      continue
+    }
+    if (!inRange(day)) continue
     if (!names.length) { summary.unassigned++; continue }
 
     const priced = typeof o.totalAmount === 'number' && isFinite(o.totalAmount)
@@ -53,6 +95,17 @@ export function workByTailor(orders: Order[], from = '', to = ''): WorkSummary {
 
   summary.rows = [...byName.values()].sort((a, b) => b.amount - a.amount || b.orders - a.orders || a.name.localeCompare(b.name))
   return summary
+}
+
+/** How many tailored orders fall on each day, for the numbers under the calendar */
+export function tailoredByDay(orders: Order[], basis: DateBasis): Record<string, number> {
+  const counts: Record<string, number> = {}
+  for (const o of orders) {
+    if (!o.tailors?.length) continue
+    const day = orderDay(o, basis)
+    if (day) counts[day] = (counts[day] ?? 0) + 1
+  }
+  return counts
 }
 
 /** First and last day of a month, as YYYY-MM-DD in the shop's own time */

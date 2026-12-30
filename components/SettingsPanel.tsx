@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState, useEffect } from 'react'
 import gsap from 'gsap'
 import { Order } from '@/lib/types'
-import { PeriodKey, periodRange, workByTailor } from '@/lib/tailorWork'
+import { DATE_BASIS, DateBasis, PeriodKey, periodRange, tailoredByDay, workByTailor } from '@/lib/tailorWork'
 import DateCalendar from './DateCalendar'
 
 type Theme = 'dark' | 'light'
@@ -42,6 +42,7 @@ export default function SettingsPanel({ orders, theme, onClose }: Props) {
   const [custom, setCustom] = useState<{ from: string; to: string } | null>(null) // a range picked by hand
   const [picking, setPicking] = useState<'from' | 'to' | null>(null)
   const [pendingFrom, setPendingFrom] = useState('')
+  const [basis, setBasis] = useState<DateBasis>('ready')   // ready = the day the work was finished
   const backdropRef = useRef<HTMLDivElement>(null)
   const panelRef    = useRef<HTMLDivElement>(null)
 
@@ -60,17 +61,10 @@ export default function SettingsPanel({ orders, theme, onClose }: Props) {
     () => custom ? { ...custom, label: rangeName(custom.from, custom.to) } : periodRange(period),
     [custom, period],
   )
-  const work = useMemo(() => workByTailor(orders, range.from, range.to), [orders, range])
+  const work = useMemo(() => workByTailor(orders, range.from, range.to, basis), [orders, range, basis])
 
-  // Numbers under the days in the calendar: orders dropped off that day with a tailor on them
-  const tailoredByDay = useMemo(() => {
-    const counts: Record<string, number> = {}
-    for (const o of orders) {
-      if (!o.dropoffDate || !o.tailors?.length) continue
-      counts[o.dropoffDate] = (counts[o.dropoffDate] ?? 0) + 1
-    }
-    return counts
-  }, [orders])
+  // Numbers under the days in the calendar, counted the same way as the report
+  const dayCounts = useMemo(() => tailoredByDay(orders, basis), [orders, basis])
 
   return (
     <div
@@ -90,7 +84,7 @@ export default function SettingsPanel({ orders, theme, onClose }: Props) {
         <div className={`flex items-center justify-between px-5 py-4 border-b ${light ? 'border-black/[0.08]' : 'border-white/[0.06]'}`}>
           <div className="min-w-0">
             <p className={`text-base font-semibold ${light ? 'text-[#1C1A18]' : 'text-white'}`}>Work by tailor</p>
-            <p className={`text-[11px] mt-0.5 truncate ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>{range.label} · by drop-off date</p>
+            <p className={`text-[11px] mt-0.5 truncate ${light ? 'text-[#8A847C]' : 'text-[#8A8A8A]'}`}>{range.label} · {DATE_BASIS[basis].note}</p>
           </div>
           <button
             onClick={close}
@@ -105,6 +99,26 @@ export default function SettingsPanel({ orders, theme, onClose }: Props) {
 
         {/* Period */}
         <div className={`px-5 py-3 border-b ${light ? 'border-black/[0.08]' : 'border-white/[0.06]'}`}>
+          <div role="radiogroup" aria-label="Which date to count on"
+            className={`grid grid-cols-2 gap-1 rounded-xl p-1 mb-2 border ${light ? 'bg-[#FDFAF5] border-black/[0.08]' : 'bg-[#111] border-white/[0.06]'}`}>
+            {(['ready', 'dropoff'] as DateBasis[]).map(b => (
+              <button
+                key={b}
+                type="button"
+                role="radio"
+                aria-checked={basis === b}
+                onClick={() => setBasis(b)}
+                className={`h-10 rounded-lg text-[11px] font-semibold transition-all ${
+                  basis === b
+                    ? (light ? 'bg-[#1C1A18] text-[#F6F1E9]' : 'bg-white text-black')
+                    : (light ? 'text-[#8A847C] hover:text-[#4A443C]' : 'text-[#A3A3A3] hover:text-white')
+                }`}
+              >
+                {DATE_BASIS[b].label}
+              </button>
+            ))}
+          </div>
+
           <div role="radiogroup" aria-label="Period"
             className={`grid grid-cols-4 gap-1 rounded-xl p-1 border ${light ? 'bg-[#FDFAF5] border-black/[0.08]' : 'bg-[#111] border-white/[0.06]'}`}>
             {PERIODS.map(p => (
@@ -190,15 +204,17 @@ export default function SettingsPanel({ orders, theme, onClose }: Props) {
             An order two tailors shared counts for both, with its money split between them.
             {work.noPrice > 0 && ` ${work.noPrice} ${work.noPrice === 1 ? 'order has' : 'orders have'} no price.`}
             {work.unassigned > 0 && ` ${work.unassigned} ${work.unassigned === 1 ? 'order has' : 'orders have'} no tailor set.`}
+            {basis === 'ready' && work.noDate > 0 && ` ${work.noDate} tailored ${work.noDate === 1 ? 'order was' : 'orders were'} never marked ready, so ${work.noDate === 1 ? 'it is' : 'they are'} left out.`}
           </p>
         </div>
       </div>
 
       {picking && (
         <DateCalendar
+          key={picking}
           value={picking === 'from' ? (custom?.from ?? '') : (pendingFrom || custom?.to || '')}
           title={picking === 'from' ? 'From' : 'To'}
-          counts={tailoredByDay}
+          counts={dayCounts}
           countUnit={{ one: 'with a tailor', other: 'with a tailor' }}
           allowPast
           palette={light ? 'paper' : 'dark'}
